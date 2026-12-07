@@ -1,0 +1,8 @@
+# Python bytecode cache
+__pycache__/
+
+# Virtual environment
+.venv/
+
+# PyCharm / JetBrains project settings
+.idea/

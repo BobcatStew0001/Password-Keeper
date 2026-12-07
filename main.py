@@ -1,5 +1,7 @@
 from pathlib import Path
 import secrets
+from fastapi import FastAPI, HTTPException
+app = FastAPI()
 
 WORDLIST_PATH = Path(__file__).parent / "app" / "data" / "eff_large_wordlist.txt"
 EXPECTED_WORD_COUNT = 7776
@@ -51,6 +53,24 @@ def generate_passphrase(
     secrets.SystemRandom().shuffle(pieces)
     return separator.join(pieces)
 
+@app.get("/passphrase")
+def get_passphrase(
+    word_count: int = 4,
+    digit_count: int = 2,
+    symbol_count: int = 1,
+    separator: str = "-",
+) -> dict[str, str]:
+    try:
+        passphrase = generate_passphrase(
+            WORDS,
+            word_count=word_count,
+            digit_count=digit_count,
+            symbol_count=symbol_count,
+            separator=separator,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"passphrase": passphrase}
 if __name__ == "__main__":
     passphrase = generate_passphrase(WORDS)
     print(passphrase)

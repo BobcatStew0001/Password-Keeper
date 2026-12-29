@@ -1,19 +1,27 @@
+
 from pathlib import Path
 import secrets
 from fastapi import FastAPI, HTTPException
-app = FastAPI()
+
+from app.strength import strength_label, user_password_strength
 
 WORDLIST_PATH = Path(__file__).parent / "app" / "data" / "eff_large_wordlist.txt"
 EXPECTED_WORD_COUNT = 7776
 PASSPHRASE_SYMBOLS = "$%@#!?*"
 MIN_WORDS = 3
 MAX_WORDS = 10
+MAX_DIGITS = 3
+MAX_SYMBOLS = 2
+
+app = FastAPI()
 
 def load_wordlist(wordlist_path: Path) -> list[str]:
     text = wordlist_path.read_text(encoding="utf-8")
     words = []
     for line in text.splitlines():
         word_parts = line.split("\t")
+        if len(word_parts) != 2:
+            raise ValueError(f"Expected 2 tab-separated fields, got {len(word_parts)}")
         words.append(word_parts[1].strip())
     if len(set(words)) != len(words):
         raise ValueError("Duplicate words in file")
@@ -34,10 +42,14 @@ def generate_passphrase(
     symbol_count: int = 1,
     separator: str = "-",
 ) -> str:
+    if not words:
+        raise ValueError("Empty words in file")
     if not MIN_WORDS <= word_count <= MAX_WORDS:
         raise ValueError(f"Word Count must be between {MIN_WORDS} and {MAX_WORDS}, got {word_count}")
-    if digit_count < 0 or symbol_count < 0:
-        raise ValueError("Digit and Symbol Count must be non-negative")
+    if not 0 <= digit_count <= MAX_DIGITS:
+        raise ValueError(f"Digit count must be between 0 and 3, got {digit_count}")
+    if not 0 <= symbol_count <= MAX_SYMBOLS:
+        raise ValueError(f"Symbol count must be between 0 and 2, got {symbol_count}")
     if len(separator) > 1 or separator.isalnum():
         raise ValueError(f"Separator must be one non-alphanumeric character, got {separator!r}")
 
@@ -71,6 +83,13 @@ def get_passphrase(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     return {"passphrase": passphrase}
+
+@app.get("/strength")
+def get_strength(password: str) -> dict[str, object]:
+    return user_password_strength(password)
 if __name__ == "__main__":
     passphrase = generate_passphrase(WORDS)
     print(passphrase)
+
+
+

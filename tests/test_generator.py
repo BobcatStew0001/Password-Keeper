@@ -80,7 +80,7 @@ class TestLoadWordlist(unittest.TestCase):
         # Edge case: malformed line (no tab). Currently raises IndexError,
         # not a friendly ValueError (see NOTES.md open items).
         path = self.write_wordlist(["11111 apple"])
-        with self.assertRaises(IndexError):
+        with self.assertRaises(ValueError):
             load_wordlist(path)
 
 
@@ -194,12 +194,12 @@ class TestGeneratePassphraseValidation(unittest.TestCase):
 
     def test_negative_digit_count_raises(self):
         # Edge case: -1 digits -> ValueError
-        with self.assertRaisesRegex(ValueError, "non-negative"):
+        with self.assertRaisesRegex(ValueError, "Digit count"):
             generate_passphrase(SAMPLE_WORDS, digit_count=-1)
 
     def test_negative_symbol_count_raises(self):
         # Edge case: -1 symbols -> ValueError
-        with self.assertRaisesRegex(ValueError, "non-negative"):
+        with self.assertRaisesRegex(ValueError, "Symbol count"):
             generate_passphrase(SAMPLE_WORDS, symbol_count=-1)
 
     def test_alphanumeric_separator_raises(self):
@@ -215,7 +215,7 @@ class TestGeneratePassphraseValidation(unittest.TestCase):
 
     def test_empty_word_list_raises(self):
         # Edge case: no words to choose from -> IndexError from secrets.choice
-        with self.assertRaises(IndexError):
+        with self.assertRaises(ValueError):
             generate_passphrase([])
 
 
